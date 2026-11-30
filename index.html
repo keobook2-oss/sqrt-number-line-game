@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 퀴즈 게임: 정사각형과 무리수 수직선!</title>
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --accent: #f43f5e;
+            --neon-blue: #38bdf8;
+            --neon-green: #4ade80;
+            --neon-yellow: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        h1 {
+            margin: 0 0 5px 0;
+            font-size: 1.8rem;
+            color: var(--neon-blue);
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 880px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid var(--neon-blue);
+            border-radius: 12px;
+            padding: 15px 25px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .hud-item span {
+            color: var(--neon-green);
+            font-size: 1.4rem;
+        }
+
+        .target-box {
+            text-align: center;
+            font-size: 1.3rem;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+            background: rgba(251, 191, 36, 0.1);
+            padding: 5px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--neon-yellow);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 880px;
+            background: var(--card-bg);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+
+        .ctrl-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #cbd5e1;
+        }
+
+        select, input[type="range"] {
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: white;
+            font-size: 0.9rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            background: #020617;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            background: #020617;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .overlay h2 {
+            font-size: 3rem;
+            color: var(--neon-blue);
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        .overlay p {
+            font-size: 1.2rem;
+            color: #cbd5e1;
+            margin-bottom: 30px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            background: var(--neon-green);
+            color: #020617;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
+            transition: 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(74, 222, 128, 1);
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay" class="overlay">
+        <h2>🎮 무리수 수직선 마스터!</h2>
+        <p>
+            수직선 위에 표시된 <b>노란색 타겟</b>에 대각선을 쓰러뜨려 맞추세요!<br>
+            기준점과 정사각형 크기를 올바르게 맞추고 대각선을 돌려<br>
+            <b>공이 타겟에 딱 닿으면</b> 즉시 정답 처리됩니다.<br><br>
+            총 5라운드 | 제한시간 1분
+        </p>
+        <button class="start-btn" onclick="startGame()">게임 시작!</button>
+    </div>
+
+    <div id="end-overlay" class="overlay hidden">
+        <h2 id="end-title">게임 종료!</h2>
+        <p id="end-score-text">최종 점수: 0점</p>
+        <button class="start-btn" onclick="location.reload()">다시 하기</button>
+    </div>
+
+    <header>
+        <h1>🎮 무리수 타겟 맞추기 (물리 충돌 감지)</h1>
+    </header>
+
+    <div class="hud">
+        <div class="hud-item">Round: <span id="round-display">1 / 5</span></div>
+        <div class="target-box">목표 수식: <span id="target-number-display" style="color: #fff;">준비 중...</span></div>
+        <div class="hud-item">Time: <span id="time-display">60</span>s</div>
+        <div class="hud-item">Score: <span id="score-display">0</span></div>
+    </div>
+
+    <div class="container">
+        <div class="controls">
+            <div class="ctrl-group">
+                <label>기준점(X):</label>
+                <input type="range" id="start-x" min="-4" max="4" value="0" step="1" oninput="draw()">
+                <span id="start-x-val" style="color: var(--neon-blue); width: 20px;">0</span>
+            </div>
+            
+            <div class="ctrl-group">
+                <label>정사각형 변의 길이:</label>
+                <select id="square-side" onchange="draw()">
+                    <option value="1" selected>1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                </select>
+            </div>
+            
+            <div class="ctrl-group">
+                <label>대각선 눕히기 (0°~180°):</label>
+                <!-- 135도는 정사각형 좌측 상단을 향하는 기본 대각선 각도입니다. -->
+                <input type="range" id="angle-slider" min="0" max="180" value="135" step="1" oninput="draw()">
+                <span id="angle-val" style="color: var(--accent); width: 40px;">135°</span>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="simCanvas" width="840" height="340"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const scale = 55;
+        const originX = 420; 
+        const originY = 200; 
+
+        let currentRound = 1;
+        let score = 0;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let isGameActive = false;
+        let isRoundClearing = false;
+        
+        let currentTarget = { start: 0, sumSq: 0, direction: 1, mathX: 0, text: "" };
+        const possibleSides = [1, 2, 3]; 
+
+        function generateQuestion() {
+            let start = Math.floor(Math.random() * 7) - 3;
+            let side = possibleSides[Math.floor(Math.random() * possibleSides.length)];
+            let sumSq = side * side * 2; // 정사각형이므로 w^2 + h^2 = 2 * side^2
+            let direction = Math.random() < 0.5 ? -1 : 1;
+            let dirSign = direction === -1 ? "-" : "+";
+            
+            // 수직선 상의 실제 목표 수학 좌표
+            let targetMathX = start + (direction * Math.sqrt(sumSq));
+
+            currentTarget = {
+                start: start,
+                sumSq: sumSq,
+                direction: direction,
+                mathX: targetMathX,
+                text: `${start} ${dirSign} √${sumSq}`
+            };
+
+            document.getElementById('target-number-display').innerText = currentTarget.text;
+        }
+
+        function startGame() {
+            document.getElementById('start-overlay').classList.add('hidden');
+            score = 0;
+            currentRound = 1;
+            timeLeft = 60;
+            isGameActive = true;
+            isRoundClearing = false;
+            
+            updateHUD();
+            generateQuestion();
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateHUD();
+                if (timeLeft <= 0) {
+                    endGame("시간 초과!");
+                }
+            }, 1000);
+            
+            resetControls();
+            draw();
+        }
+
+        function updateHUD() {
+            document.getElementById('round-display').innerText = `${currentRound} / 5`;
+            document.getElementById('time-display').innerText = timeLeft;
+            document.getElementById('score-display').innerText = score;
+        }
+        
+        function resetControls() {
+            document.getElementById('start-x').value = 0;
+            document.getElementById('square-side').value = 1;
+            // 정사각형 대각선이 처음 가리키는 수학적 각도는 항상 135도입니다.
+            document.getElementById('angle-slider').value = 135; 
+        }
+
+        // 공이 타겟에 닿았을 때 호출
+        function handleCorrectAnswer() {
+            if (isRoundClearing) return;
+            isRoundClearing = true;
+            
+            let roundScore = 500 + (timeLeft * 10);
+            score += roundScore;
+            updateHUD();
+
+            setTimeout(() => {
+                alert(`🎯 타겟 명중! (+${roundScore}점)`);
+                
+                if (currentRound < 5) {
+                    currentRound++;
+                    generateQuestion();
+                    resetControls();
+                    isRoundClearing = false;
+                    updateHUD();
+                    draw();
+                } else {
+                    endGame("클리어 성공!");
+                }
+            }, 50);
+        }
+
+        function endGame(message) {
+            isGameActive = false;
+            clearInterval(timerInterval);
+            document.getElementById('end-title').innerText = message;
+            document.getElementById('end-score-text').innerText = `최종 점수: ${score}점`;
+            document.getElementById('end-overlay').classList.remove('hidden');
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const startVal = parseFloat(document.getElementById('start-x').value);
+            document.getElementById('start-x-val').innerText = startVal;
+
+            const side = parseInt(document.getElementById('square-side').value);
+            const w = side;
+            const h = side;
+            
+            const angleDeg = parseInt(document.getElementById('angle-slider').value);
+            document.getElementById('angle-val').innerText = `${angleDeg}°`;
+
+            const diagLength = Math.sqrt(w*w + h*h);
+
+            // 1. 배경 그리드 및 수직선
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for(let x=0; x<=canvas.width; x+=25) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+
+            ctx.beginPath();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.moveTo(30, originY);
+            ctx.lineTo(canvas.width - 30, originY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '13px sans-serif';
+            ctx.textAlign = 'center';
+            for (let i = -7; i <= 7; i++) {
+                let px = originX + i * scale;
+                if (px >= 30 && px <= canvas.width - 30) {
+                    ctx.beginPath();
+                    ctx.moveTo(px, originY - 5);
+                    ctx.lineTo(px, originY + 5);
+                    ctx.stroke();
+                    ctx.fillText(i, px, originY + 22);
+                }
+            }
+
+            // 2. [목표 타겟] 렌더링
+            let targetPx = originX; // 기본값
+            if (isGameActive) {
+                targetPx = originX + currentTarget.mathX * scale;
+                
+                // 타겟 글로우
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.2)';
+                ctx.beginPath();
+                ctx.arc(targetPx, originY, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 타겟 본체
+                ctx.fillStyle = '#fbbf24';
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(targetPx, originY, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText('TARGET', targetPx, originY - 22);
+            }
+
+            // 3. 사각형 및 대각선 회전 렌더링
+            const anchorX = originX + startVal * scale;
+            const anchorY = originY;
+
+            let rectX = anchorX - w * scale;
+            let rectY = originY - h * scale;
+
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.fillRect(rectX, rectY, w * scale, h * scale);
+            ctx.strokeRect(rectX, rectY, w * scale, h * scale);
+
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText(`A (${startVal})`, anchorX + 15, anchorY + 18);
+
+            // 수학적 절대 각도 반영 (0도는 우측, 180도는 좌측)
+            // 캔버스는 Y축이 아래로 증가하므로 sin 값에 마이너스를 붙입니다.
+            let currentAngleRad = angleDeg * Math.PI / 180;
+            let movingX = anchorX + diagLength * scale * Math.cos(currentAngleRad);
+            let movingY = anchorY - diagLength * scale * Math.sin(currentAngleRad);
+
+            // 궤적 가이드
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.3)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 3]);
+            ctx.arc(anchorX, anchorY, diagLength * scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 움직이는 대각선 및 빨간 공
+            ctx.beginPath();
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 3;
+            ctx.moveTo(anchorX, anchorY);
+            ctx.lineTo(movingX, movingY);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f43f5e';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(movingX, movingY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // 4. 물리적 충돌(거리) 감지로 정답 판정
+            // 빨간 공(movingX, movingY)과 타겟(targetPx, originY)의 거리를 잽니다.
+            if (isGameActive && !isRoundClearing) {
+                let distance = Math.hypot(movingX - targetPx, movingY - originY);
+                
+                // 거리가 8 픽셀 이내로 겹치면 명중!
+                if (distance <= 8) {
+                    ctx.fillStyle = '#4ade80';
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = '#4ade80';
+                    ctx.beginPath();
+                    ctx.arc(movingX, originY, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    handleCorrectAnswer();
+                }
+            }
+        }
+
+        draw();
+    </script>
+</body>
+</html>
